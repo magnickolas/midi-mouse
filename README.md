@@ -85,6 +85,10 @@ Any app on iOS (or macOS or tvOS) can read the adapter with a few lines. Pick a 
 Each one listens to every MIDI source and picks up an adapter plugged in at any time. It hands you
 `motion(dx, dy)`, `button(n, down)` and `scroll(x, y)` events in order.
 
+For a touch-based game, use relative mouse motion to move an on-screen cursor. Feed the left
+button press, movement while held, and release into the same game logic that handles a finger
+tap or drag. This lets mouse and touchscreen input work side by side.
+
 **No adapter yet?** `tools/midi_mouse_send.c` makes a Mac act as one over the cable. It can move in
 a square, click, hold the right button and scroll. See [`dropin/README.md`](dropin/README.md#testing-without-an-adapter).
 
