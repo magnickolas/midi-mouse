@@ -43,12 +43,12 @@ F0 7D 48 4D seq kind a_lo a_hi b_lo b_hi F7
   buttons and its own polling rate (`bInterval`, 1 ms for a 1000 Hz mouse) are kept. Boot protocol
   is the fallback.
 - Interfaces that are not a mouse (its keyboard and media-key interfaces) are never polled.
-- Every report is sent at once. Only when the phone is not reading fast enough is queued motion
-  added up into one move; button presses, releases and scrolls are never merged or reordered.
-- If the phone reads nothing for 20 ms, the motion that waits is dropped and the sequence number
-  skips, so the game counts it. Button presses, releases and scrolls are kept and sent late: a
-  release that never arrived would leave the button held. Buttons still held when the mouse is
-  unplugged are released.
+- Reports are queued as soon as the mouse sends them. As the endpoint recovers from backpressure,
+  consecutive motion can be merged. Button presses, releases and scrolls stay separate and in order.
+- When the MIDI endpoint stalls for at least 20 ms, queued motion at least 20 ms old is discarded.
+  A MIDI message that has already started sending finishes first. The next message signals the
+  loss with a sequence gap. Newer motion and button and scroll events stay in order. When the
+  adapter detects that the mouse was unplugged, it releases any held buttons.
 
 ## Build
 

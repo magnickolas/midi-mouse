@@ -14,6 +14,7 @@
 #include "tusb.h"
 
 #include "board.h"
+#include "midi_bridge.h"
 #include "mouse_hid.h"
 #ifdef RGB_LED_PIN
 #include "hardware/pio.h"
@@ -138,22 +139,7 @@ static uint8_t host_5v(void) {
 }
 #endif
 
-// ---- between the cores ------------------------------------------------------------------------
-
-// One writer (core 1), one reader (core 0); each owns its index.
-#define RING 256u
-static mouse_event_t ring[RING];
-static volatile uint32_t ring_head, ring_tail;
 static volatile uint8_t mice;
-
-static void push(const mouse_event_t *events, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    // Core 0 always empties the queue, to the phone or to nowhere: wait, and lose nothing.
-    while (ring_head - ring_tail == RING) tight_loop_contents();
-    ring[ring_head % RING] = events[i];
-    __atomic_store_n(&ring_head, ring_head + 1, __ATOMIC_RELEASE);
-  }
-}
 
 // ---- core 1: the mouse ------------------------------------------------------------------------
 
@@ -220,7 +206,7 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t idx) {
   slot_t *s = slot(dev_addr, idx);
   if (!s) return;
   mouse_event_t events[MOUSE_MAX_EVENTS];
-  push(events, mouse_release(&s->mouse, events));
+  midi_bridge_push(events, mouse_release(&s->mouse, events), time_us_32());
   s->used = false;
   mice = (uint8_t)(mice - 1);
 }
@@ -238,7 +224,7 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t idx, const uint8_t *re
     DBG('E', dev_addr, idx, (uint8_t)count);
   }
 #endif
-  push(events, count);
+  midi_bridge_push(events, count, time_us_32());
   tuh_hid_receive_report(dev_addr, idx);
 }
 
@@ -316,109 +302,17 @@ static void host_core(void) {
 
 // ---- core 0: the phone ------------------------------------------------------------------------
 
-// How long the phone may leave the endpoint unread before the motion that waits is thrown away:
-// by then it is old input, and the game counts the gap in the sequence numbers. Buttons and
-// scrolls are kept, however late: a release that never arrives leaves the button held.
-#define STALE_US 20000
-
-static bool pop(mouse_event_t *event) {
-  if (ring_tail == __atomic_load_n(&ring_head, __ATOMIC_ACQUIRE)) return false;
-  *event = ring[ring_tail % RING];
-  ring_tail = ring_tail + 1;
-  return true;
-}
-
-// Motion that queued up behind a full endpoint goes out as one move. Buttons and scrolls are
-// never merged and never pass each other.
-static void merge_motion(mouse_event_t *held) {
-  while (ring_tail != __atomic_load_n(&ring_head, __ATOMIC_ACQUIRE)) {
-    const mouse_event_t *next = &ring[ring_tail % RING];
-    int32_t a = held->a + next->a, b = held->b + next->b;
-    if (next->kind != MOUSE_MOTION || a > MOUSE_VALUE_MAX || a < MOUSE_VALUE_MIN ||
-        b > MOUSE_VALUE_MAX || b < MOUSE_VALUE_MIN) {
-      return;
-    }
-    held->a = (int16_t)a;
-    held->b = (int16_t)b;
-    ring_tail = ring_tail + 1;
-  }
-}
-
-// Throws away the motion that waits and keeps the rest in its order. Only the events between the
-// tail and the head as it is now are touched, and core 1 writes at the head or after it.
-static bool drop_motion(void) {
-  uint32_t keep = __atomic_load_n(&ring_head, __ATOMIC_ACQUIRE);
-  for (uint32_t at = keep; at != ring_tail;) {
-    at--;
-    if (ring[at % RING].kind != MOUSE_MOTION) {
-      keep--;
-      ring[keep % RING] = ring[at % RING];
-    }
-  }
-  bool dropped = keep != ring_tail;
-  ring_tail = keep;
-  return dropped;
-}
-
 static void bridge(void) {
-  static mouse_event_t held;
-  static bool holding;
-  static uint8_t packets[16], sent = 4, seq;
-  static uint64_t waiting_since;
-  static bool skipped; // the sequence number already shows that something is missing
-
-  if (!tud_midi_mounted() || tud_suspended()) {
-    // Nobody listens. A message cut short is no message: the game's parser starts over at F0.
-    mouse_event_t drop;
-    bool moved = false;
-    while (pop(&drop)) moved = true;
-    // The host put the idle adapter to sleep: the mouse wakes it, if the host lets it.
-    static uint64_t woke;
-    if (moved && tud_suspended() && time_us_64() - woke > 100000) {
-      woke = time_us_64();
-      tud_remote_wakeup();
-    }
-    holding = false;
-    sent = 4;
-    waiting_since = 0;
+  if (tud_midi_mounted() && !tud_suspended()) {
+    midi_bridge_send(time_us_32(), tud_midi_packet_write);
     return;
   }
 
-  while (true) {
-    if (sent == 4) {
-      if (!holding && !pop(&held)) return;
-      holding = true;
-      if (waiting_since && held.kind == MOUSE_MOTION) merge_motion(&held);
-      mouse_packets(&held, seq, packets);
-      sent = 0;
-    }
-    // A packet goes in whole or not at all.
-    while (sent < 4 && tud_midi_packet_write(&packets[4 * sent])) sent++;
-    if (sent == 4) {
-      holding = false;
-      seq = (seq + 1) & 0x7F;
-      waiting_since = 0;
-      skipped = false;
-      continue;
-    }
-    uint64_t now = time_us_64();
-    if (!waiting_since) waiting_since = now;
-    if (sent == 0) {
-      // Nothing of this event is out yet: next time it is encoded again, with what joined it.
-      sent = 4;
-      if (now - waiting_since > STALE_US) {
-        bool dropped = drop_motion();
-        if (held.kind == MOUSE_MOTION) {
-          holding = false;
-          dropped = true;
-        }
-        if (dropped && !skipped) {
-          seq = (seq + 1) & 0x7F; // the game sees that something is missing
-          skipped = true;
-        }
-      }
-    }
-    return;
+  // The host put the idle adapter to sleep. Mouse input wakes it if allowed.
+  static uint64_t woke;
+  if (midi_bridge_discard() && tud_suspended() && time_us_64() - woke > 100000) {
+    woke = time_us_64();
+    tud_remote_wakeup();
   }
 }
 

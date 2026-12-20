@@ -85,8 +85,8 @@ Over USB MIDI one message is four 4-byte packets on cable 0:
   should be released with a button-up message.
 - **Merging is allowed for motion only.** If the link can't keep up, consecutive motion messages
   may be added together into one. Buttons and scrolls are never merged or reordered.
-- **Count every message with `seq`.** If the sender drops messages, it skips their numbers so the
-  receiver can count the gap.
+- **Check each message’s `seq`.** A gap signals missing input. The adapter can use one skipped
+  number to signal a batch of stale motion it discarded before sending.
 - A message is whole or absent. One cut short is discarded: the parser starts over at the next `F0`.
 
 ## What a receiver should do

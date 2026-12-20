@@ -11,7 +11,7 @@ project(midi_mouse_adapter C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 pico_sdk_init()
 
-add_executable(midi_mouse_adapter src/main.c src/mouse_hid.c src/usb_descriptors.c)
+add_executable(midi_mouse_adapter src/main.c src/midi_bridge.c src/mouse_hid.c src/usb_descriptors.c)
 target_include_directories(midi_mouse_adapter PRIVATE src)
 target_compile_options(midi_mouse_adapter PRIVATE -Wall -Wextra -O2)
 option(ADAPTER_DEBUG "Report what the USB host sees through the MIDI port" OFF)
