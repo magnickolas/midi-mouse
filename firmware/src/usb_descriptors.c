@@ -45,7 +45,7 @@ const uint16_t *tud_descriptor_string_cb(uint8_t index, uint16_t langid) {
   const char *text;
   switch (index) {
     case 0: out[1] = 0x0409; out[0] = (uint16_t)((TUSB_DESC_STRING << 8) | 4); return out;
-    case 1: text = "Horizon"; break;
+    case 1: text = "MIDI Mouse"; break;
     case 2: text = "Mouse MIDI adapter"; break;
     case 3: pico_get_unique_board_id_string(serial, sizeof serial); text = serial; break;
     default: return NULL;
