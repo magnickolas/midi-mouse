@@ -79,8 +79,9 @@ Any app on iOS (or macOS or tvOS) can read the adapter with a few lines. Pick a 
 [`dropin/`](dropin/):
 
 - **C / C++**: `midi_mouse.h` is a header-only parser; `midi_mouse_coremidi.c` listens to CoreMIDI.
-- **Swift**: a Swift package, `MidiMouseListener { event in … }`.
-- **Rust**: a crate. Call `midi_mouse::events()` once per frame.
+- **Swift**: add this repository as a Swift package and import `MidiMouse`.
+- **Rust**: add the `midi-mouse` crate from this repository or a local checkout. Call
+  `midi_mouse::events()` once per frame.
 
 Each one listens to every MIDI source and picks up an adapter plugged in at any time. It hands you
 `motion(dx, dy)`, `button(n, down)` and `scroll(x, y)` events in order.

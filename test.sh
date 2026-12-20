@@ -21,7 +21,13 @@ cc -std=c99 -Wall -Wextra -Werror -I firmware/src firmware/test/test_midi_bridge
   firmware/src/midi_bridge.c firmware/src/mouse_hid.c -o "$out/bridge" && "$out/bridge"
 
 echo "== Swift"
-if command -v swift >/dev/null; then (cd dropin/swift && swift test --scratch-path "$out/swift" 2>&1 | grep -E "Executed [0-9]+ tests" | tail -1); fi
+if command -v swift >/dev/null; then
+  swift test --scratch-path "$out/swift" > "$out/swift.log" 2>&1 || {
+    cat "$out/swift.log"
+    exit 1
+  }
+  grep -E "Executed [0-9]+ tests" "$out/swift.log" | tail -1
+fi
 
 echo "== Rust"
 if command -v cargo >/dev/null; then (cd dropin/rust && CARGO_TARGET_DIR="$out/rust" cargo test -q 2>&1 | grep "test result"); fi

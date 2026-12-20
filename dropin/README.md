@@ -46,7 +46,10 @@ midi_mouse_feed(&p, bytes, length, on_event, context);  // for every chunk, in o
 
 ## Swift (`swift/`)
 
-Add the package (`dropin/swift`). It needs iOS 15, macOS 11 or tvOS 15.
+In Xcode, use **File → Add Package Dependencies** with
+`https://github.com/magnickolas/midi-mouse.git`, select version `0.1.0` or later, and add the
+`MidiMouse` product. You can also add the repository root as a local package. The library
+supports iOS 15, macOS 11 and tvOS 15.
 
 ```swift
 import MidiMouse
@@ -67,9 +70,15 @@ try mouse.start()  // on the main thread
 
 ## Rust (`rust/`)
 
+Add the crate to your app’s `Cargo.toml`:
+
 ```toml
-midi-mouse = { path = "dropin/rust" }   # or a git dependency on this repository
+[dependencies]
+midi-mouse = { git = "https://github.com/magnickolas/midi-mouse.git", tag = "0.1.0" }
 ```
+
+For a local checkout, use `midi-mouse = { path = "../midi-mouse/dropin/rust" }` and adjust the
+path relative to your app’s manifest.
 
 ```rust
 // Once per frame, on the main thread (the first call starts listening):
