@@ -1,0 +1,8 @@
+build/
+build-*/
+*.uf2
+.build/
+target/
+Cargo.lock
+.DS_Store
+__pycache__/

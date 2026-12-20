@@ -1,0 +1,10 @@
+[package]
+name = "midi-mouse"
+version = "0.1.0"
+edition = "2024"
+description = "Mouse input on iPhone through a USB MIDI adapter: the parser, and a CoreMIDI listener on Apple platforms"
+license = "MIT"
+keywords = ["midi", "mouse", "ios", "coremidi"]
+categories = ["game-development", "hardware-support"]
+
+[dependencies]

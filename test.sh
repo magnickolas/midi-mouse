@@ -1,0 +1,24 @@
+#!/bin/sh
+# Runs every test that needs no hardware: the receivers (with CoreMIDI loopbacks on a Mac) and the
+# firmware's report decoding. The firmware itself builds with the Pico SDK: firmware/README.md.
+set -eu
+cd "$(dirname "$0")"
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+
+echo "== C / C++"
+cc -std=c99 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined dropin/c/test/midi_mouse_test.c -o "$out/c" && "$out/c"
+c++ -x c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined dropin/c/test/midi_mouse_test.c -o "$out/cpp" && "$out/cpp"
+if [ "$(uname)" = Darwin ]; then
+  cc -Wall -Wextra -Werror dropin/c/midi_mouse_coremidi.c dropin/c/test/coremidi_loopback.c \
+    -framework CoreMIDI -framework CoreFoundation -o "$out/loop" && "$out/loop"
+fi
+
+echo "== firmware: report decoding"
+cc -Wall -Wextra -I firmware/src firmware/test/test_mouse_hid.c firmware/src/mouse_hid.c -o "$out/hid" && "$out/hid"
+
+echo "== Swift"
+if command -v swift >/dev/null; then (cd dropin/swift && swift test --scratch-path "$out/swift" 2>&1 | grep -E "Executed [0-9]+ tests" | tail -1); fi
+
+echo "== Rust"
+if command -v cargo >/dev/null; then (cd dropin/rust && CARGO_TARGET_DIR="$out/rust" cargo test -q 2>&1 | grep "test result"); fi
