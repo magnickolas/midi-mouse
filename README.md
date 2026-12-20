@@ -96,3 +96,7 @@ a square, click, hold the right button and scroll. See [`dropin/README.md`](drop
 
 [MIT](LICENSE). The firmware builds on the Pico SDK, TinyUSB and Pico-PIO-USB, which keep their
 own licenses. The USB ID `1209:0001` is pid.codes' test ID; a product needs its own.
+
+---
+
+*Built with AI assistance.*
