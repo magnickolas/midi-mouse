@@ -2,9 +2,9 @@
 
 A real mouse for iPhone games, through USB MIDI.
 
-An iPhone gives apps no mouse input. AssistiveTouch can show a pointer, but games get no raw
-relative motion from it, so there's nothing to aim or turn a camera with. What an iPhone does pass to
-any app, with no driver, pairing or jailbreak, is a class-compliant **USB MIDI** device.
+An iPhone gives apps no mouse input unless AssistiveTouch is on. That includes Apple's own mouse API,
+`GCMouse`. What an iPhone does pass to any app, with no driver, pairing or jailbreak, is a
+class-compliant **USB MIDI** device.
 
 So a small board sits between the mouse and the phone. It reads the mouse over USB and sends each
 movement, click and scroll as one MIDI message. The app reads those messages through CoreMIDI and
@@ -13,6 +13,9 @@ gets the mouse's own counts, buttons and wheel at its full polling rate (1000 Hz
 ```
 USB mouse ──USB-A──▶ [ RP2040 / RP2350 board ] ──USB-C──▶ iPhone ──CoreMIDI──▶ your app
 ```
+
+**Apps have to add support for it.** The adapter does nothing in a game that doesn't read it. Adding
+that takes [a few lines of code](#add-it-to-your-app).
 
 ## What's here
 
@@ -34,29 +37,16 @@ USB mouse ──USB-A──▶ [ RP2040 / RP2350 board ] ──USB-C──▶ iP
 
 Both work on an iPhone.
 
-**2. Build the firmware.** You need CMake, the [Arm GNU toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
-(`arm-none-eabi`, with its C library; Homebrew's `arm-none-eabi-gcc` formula lacks it), the
-[Pico SDK](https://github.com/raspberrypi/pico-sdk) 2.2 and [Pico-PIO-USB](https://github.com/sekigon-gonnoc/Pico-PIO-USB):
+**2. Download the firmware** for your board:
 
-```sh
-git clone -b 2.2.0 https://github.com/raspberrypi/pico-sdk
-git -C pico-sdk submodule update --init lib/tinyusb
-git clone https://github.com/sekigon-gonnoc/Pico-PIO-USB
-export PICO_SDK_PATH=$PWD/pico-sdk PICO_PIO_USB_PATH=$PWD/Pico-PIO-USB
+- Feather RP2040: [`midi_mouse_adapter_feather_rp2040.uf2`](https://github.com/magnickolas/midi-mouse/releases/latest/download/midi_mouse_adapter_feather_rp2040.uf2)
+- Waveshare RP2350: [`midi_mouse_adapter_waveshare_rp2350.uf2`](https://github.com/magnickolas/midi-mouse/releases/latest/download/midi_mouse_adapter_waveshare_rp2350.uf2)
 
-cd firmware
-# Feather RP2040 (the default):
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-# or the Waveshare RP2350:
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPICO_BOARD=waveshare_rp2350_usb_a
-cmake --build build -j8          # → build/midi_mouse_adapter.uf2
-```
-
-Add `-DPICO_TOOLCHAIN_PATH=/path/to/arm-gnu-toolchain` if the toolchain isn't on `PATH`.
+Or [build it yourself](firmware/README.md#build).
 
 **3. Flash it.** Hold **BOOT**, press **RESET**, release **BOOT**. The board shows up as a drive
-(`RPI-RP2`, or `RP2350` on the Waveshare). Copy `build/midi_mouse_adapter.uf2` onto it, and it
-restarts as the adapter.
+(`RPI-RP2`, or `RP2350` on the Waveshare). Copy the `.uf2` file onto it, and it restarts
+as the adapter.
 
 **4. Check it.** Plug a mouse into the A socket and the USB-C into a Mac. Audio MIDI Setup lists
 **Mouse MIDI adapter**. The status light means:
@@ -68,9 +58,9 @@ To see the messages arrive, run `uv run --with python-rtmidi python tools/listen
 events and lost messages and shows the motion rate.
 
 **5. Play.** Plug the adapter into the iPhone, directly or through a USB-C hub. Turn AssistiveTouch
-off, then switch on the app's MIDI mouse setting.
+off, then switch on the MIDI mouse setting in an app that supports the adapter.
 
-More detail on latency and debug builds:
+More detail on latency, building and debugging:
 [`firmware/README.md`](firmware/README.md).
 
 ## Add it to your app

@@ -52,15 +52,27 @@ F0 7D 48 4D seq kind a_lo a_hi b_lo b_hi F7
 
 ## Build
 
-Needs CMake, an `arm-none-eabi-gcc` with newlib, the [Pico SDK](https://github.com/raspberrypi/pico-sdk)
-2.2 (with `git submodule update --init lib/tinyusb`) and [Pico-PIO-USB](https://github.com/sekigon-gonnoc/Pico-PIO-USB).
+Prebuilt firmware for both boards is on the [releases page](https://github.com/magnickolas/midi-mouse/releases/latest).
+
+To build it, run this from the repository root. You need CMake, the [Arm GNU toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
+(`arm-none-eabi`, with its C library; Homebrew's `arm-none-eabi-gcc` formula lacks it), the
+[Pico SDK](https://github.com/raspberrypi/pico-sdk) 2.2 and [Pico-PIO-USB](https://github.com/sekigon-gonnoc/Pico-PIO-USB) 0.7.3:
 
 ```sh
-export PICO_SDK_PATH=/path/to/pico-sdk PICO_PIO_USB_PATH=/path/to/Pico-PIO-USB
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release    # -DPICO_TOOLCHAIN_PATH=… if gcc is not on PATH
-                                                  # -DPICO_BOARD=waveshare_rp2350_usb_a for that board
-cmake --build build -j8                           # build/midi_mouse_adapter.uf2
+git clone -b 2.2.0 https://github.com/raspberrypi/pico-sdk
+git -C pico-sdk submodule update --init lib/tinyusb
+git clone -b 0.7.3 https://github.com/sekigon-gonnoc/Pico-PIO-USB
+export PICO_SDK_PATH=$PWD/pico-sdk PICO_PIO_USB_PATH=$PWD/Pico-PIO-USB
+
+cd firmware
+# Feather RP2040 (the default):
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+# or the Waveshare RP2350:
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPICO_BOARD=waveshare_rp2350_usb_a
+cmake --build build -j8          # → build/midi_mouse_adapter.uf2
 ```
+
+Add `-DPICO_TOOLCHAIN_PATH=/path/to/arm-gnu-toolchain` if the toolchain isn't on `PATH`.
 
 `-DADAPTER_DEBUG=ON` builds a firmware that also reports what its USB host sees, through the MIDI
 port (`../tools/listen.py` prints it).
@@ -74,7 +86,7 @@ cc -Wall -Wextra -I src test/test_mouse_hid.c src/mouse_hid.c -o /tmp/test_mouse
 ## Flash
 
 Hold **BOOT**, press **RESET**, release BOOT: the board appears as the drive `RPI-RP2` (`RP2350`
-on the Waveshare board). Copy `midi_mouse_adapter.uf2` onto it; it restarts as the adapter. Where
+on the Waveshare board). Copy the board's `.uf2` onto it; it restarts as the adapter. Where
 the drive does not mount: `picotool load build/midi_mouse_adapter.uf2 && picotool reboot`.
 
 ## Check

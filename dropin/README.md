@@ -101,7 +101,7 @@ A Mac can stand in for the adapter over the iPhone's cable:
 
 1. Connect the iPhone. In **Audio MIDI Setup**, choose **Window › Show Audio Window**, select the
    iPhone and click **Enable**. The phone now appears as a MIDI device.
-2. Build and run the sender, with your app running on the phone:
+2. From the repository root, build and run the sender, with your app running on the phone:
 
 ```sh
 cc -O2 tools/midi_mouse_send.c -framework CoreMIDI -framework CoreFoundation -o midi_mouse_send
