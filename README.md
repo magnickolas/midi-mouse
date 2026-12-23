@@ -32,7 +32,7 @@ USB mouse ──USB-A──▶ [ RP2040 / RP2350 board ] ──USB-C──▶ iP
 | [Adafruit Feather RP2040 with USB Type A Host](https://learn.adafruit.com/adafruit-feather-rp2040-with-usb-type-a-host) | Feeds the mouse through its own boost converter |
 | [Waveshare RP2350-USB-A](https://www.waveshare.com/wiki/RP2350-USB-A) | Smaller; feeds the mouse straight from USB-C. See [its note](firmware/README.md) on unplugging the mouse |
 
-Both work on an iPhone 16 Pro Max.
+Both work on an iPhone.
 
 **2. Build the firmware.** You need CMake, the [Arm GNU toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
 (`arm-none-eabi`, with its C library; Homebrew's `arm-none-eabi-gcc` formula lacks it), the

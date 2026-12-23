@@ -7,8 +7,8 @@ gives an app no mouse input without AssistiveTouch; MIDI it does give.
 
 | Board | `PICO_BOARD` | State |
 |---|---|---|
-| [Adafruit Feather RP2040 with USB Type A Host](https://learn.adafruit.com/adafruit-feather-rp2040-with-usb-type-a-host) | `adafruit_feather_rp2040_usb_host` (default) | Works on an iPhone 16 Pro Max with a Glorious Model O |
-| [Waveshare RP2350-USB-A](https://www.waveshare.com/wiki/RP2350-USB-A) | `waveshare_rp2350_usb_a` | Works on an iPhone 16 Pro Max |
+| [Adafruit Feather RP2040 with USB Type A Host](https://learn.adafruit.com/adafruit-feather-rp2040-with-usb-type-a-host) | `adafruit_feather_rp2040_usb_host` (default) | Works on an iPhone with a Glorious Model O |
+| [Waveshare RP2350-USB-A](https://www.waveshare.com/wiki/RP2350-USB-A) | `waveshare_rp2350_usb_a` | Works on an iPhone |
 
 The wiring of each is in `src/board.h`. The Feather feeds the mouse through a boost converter,
 which the firmware switches on gradually; the Waveshare board feeds it straight from USB-C. The
