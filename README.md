@@ -35,7 +35,9 @@ that takes [a few lines of code](#add-it-to-your-app).
 | [Adafruit Feather RP2040 with USB Type A Host](https://learn.adafruit.com/adafruit-feather-rp2040-with-usb-type-a-host) | Feeds the mouse through its own boost converter |
 | [Waveshare RP2350-USB-A](https://www.waveshare.com/wiki/RP2350-USB-A) | Smaller; feeds the mouse straight from USB-C. See [its note](firmware/README.md) on unplugging the mouse |
 
-Both work on an iPhone.
+Both work with USB-C iPhones, and with Lightning iPhones through a Lightning to USB adapter (often
+sold as a "camera adapter" or "OTG adapter"). Tested on an iPhone 16 Pro Max (USB-C) and an
+iPhone 13 Pro Max (Lightning).
 
 **2. Download the firmware** for your board:
 
@@ -57,8 +59,9 @@ as the adapter.
 To see the messages arrive, run `uv run --with python-rtmidi python tools/listen.py 10`. It counts
 events and lost messages and shows the motion rate.
 
-**5. Play.** Plug the adapter into the iPhone, directly or through a USB-C hub. Turn AssistiveTouch
-off, then switch on the MIDI mouse setting in an app that supports the adapter.
+**5. Play.** Plug the adapter into the iPhone: directly or through a hub on USB-C, or through the
+Lightning to USB adapter on Lightning. Turn AssistiveTouch off, then switch on the MIDI mouse setting
+in an app that supports the adapter.
 
 More detail on latency, building and debugging:
 [`firmware/README.md`](firmware/README.md).
